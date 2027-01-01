@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<title>Midnight • Cast and costume test</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+body { margin:0; color:#fff5da; background:#151832; font:14px/1.5 system-ui,sans-serif }
+header { display:flex; align-items:center; justify-content:space-between; padding:16px 3vw }
+a { color:inherit; text-decoration:none; margin-left:1.5em }
+a:hover, a[aria-current] { color:#ffc14e }
+nav { display:flex; flex-wrap:wrap; justify-content:center }
+h2 { text-align:center; font-size:12px; font-weight:600; color:#ffe09f; text-transform:uppercase; letter-spacing:.14em; margin:0; padding:12px }
+header { background:#10132b }
+@media (max-width:760px) { header { flex-direction:column; gap:10px } a {margin:0 .6em} }
+canvas { display:block; width:100% }
+</style>
+</head>
+<body>
+<header><strong>Midnight, somewhere &nbsp; / &nbsp; Costume test</strong>
+<nav><a href="?">Line-up</a><a href="?view=pose">Poses</a><a href="?view=props">Props</a><a href="?view=face">Faces</a><a href="?view=live">In action</a><a href="?view=compare">Before / after</a></nav></header>
+<script type="module">
+import * as T from 'three';
+import {makeBody} from './src/people/body.js';
+import {lights} from './src/light.js';
+import {live} from './src/people/move.js';
+import {person as previous} from './src/people/v1.js';
+
+const cast=[
+  {top:'#147c85',hat:'beanie',hatC:'#fc6951',scarf:'#ffc656',outfit:'duffel',style:'short',skin:'#ffc09b',hair:'#613427'},
+  {kid:true,style:'curly',skin:'#78402c',hair:'#251929',top:'#e64c49',scarf:'#82dbcc',outfit:'puffer'},
+  {age:'grandparent',glasses:true,style:'bun',skin:'#d59165',hair:'#e5ded2',top:'#6052a1',scarf:'#fcb752'},
+  {wear:'summer',outfit:'shirt',style:'sweep',skin:'#c57d52',hair:'#241c2a',top:'#f5a339'},
+  {wear:'summer',style:'braids',hat:'sun',skin:'#f9ba93',hair:'#b94f22',top:'#4973ab',dress:1,dots:'#ffebcd'},
+  {age:'teen',wear:'mild',style:'locs',dress:false,skin:'#754233',top:'#cc4257',stripe:'#ffffe0',hat:'cap',hatC:'#329c9d'},
+  {age:'grandparent',style:'bald',hair:'#ddd5ca',glasses:true,beard:true,top:'#6b3549',skin:'#ac684c',scarf:false},
+  {wear:'mild',dress:true,scarfHead:'#e6ab57',skin:'#99513e',top:'#388b88'},
+  {style:'bob',skin:'#f3b488',top:'#ce4443',hat:'fur',hatC:'#723d36',outfit:'wool'},
+  {wear:'summer',skin:'#683c2d',style:'afro',hair:'#271928',top:'#38a88e',hat:'party',hatC:'#f05469',outfit:'tee'},
+  {wear:'mild',skin:'#be794f',style:'turban',beard:true,hatC:'#e16e4e',top:'#506bb1'},
+  {kid:true,wear:'summer',style:'pony',hat:'boater',skin:'#eca875',hair:'#412129',top:'#ff624e',dress:1}
+];
+const expressions=['sing','squeeze','smile','talk','laugh','awe','calm','smile','laugh','talk','smile','squeeze'];
+const props=['glass','cup','bowl','horn','lantern','torch','tray','balloon','phone','fruit',
+  'grapes','pomegranate','bag','drum','fan','doughnut','guitar','spark'];
+const query=new URLSearchParams(location.search), view=query.get('view');
+const face=view==='face', held=view==='props'||view==='live';
+for(const link of document.links) if(new URL(link.href).searchParams.get('view')===view)
+  link.setAttribute('aria-current','page');
+const actions=['toast','eat','eat','horn','stand','torch','carry','wave','phone','carry',
+  'eat','eat','stand','drum','wave','eat','guitar','spark'];
+const renderer=new T.WebGLRenderer({antialias:false,preserveDrawingBuffer:true});
+renderer.shadowMap.enabled=true;
+renderer.shadowMap.type=T.PCFShadowMap;
+renderer.toneMapping=T.NeutralToneMapping;
+renderer.toneMappingExposure=1.02;
+renderer.setPixelRatio(Math.min(2,4096/innerWidth));
+
+const scene=new T.Scene(), camera=new T.OrthographicCamera(-4,4,2,-2,.1,30);
+const rig=lights(scene);
+rig.panel({s:4,scene:{pale:false}});
+const floor=new T.Mesh(new T.PlaneGeometry(60,60),new T.MeshStandardMaterial({color:'#697898'}));
+floor.rotation.x=-Math.PI/2;
+floor.receiveShadow=true;
+scene.add(floor);
+const group=new T.Group();
+scene.add(group);
+const cols=Math.min(12,Math.max(1,parseInt(query.get('cols'))||(innerWidth<800?3:6)));
+const views=view==='compare'?['before','after']:view==='props'?['low','high','bent']:
+  view?[view]:['front','side','back','pose'];
+const names={front:'Front',side:'Profile',back:'Back',pose:'Overhead · Bent elbows · Deep knees · Stride',
+  low:'Resting arms',high:'Raised arms',bent:'Bent elbows',live:'In action',face:'Expressions',before:'Version 1',after:'Version 2'};
+const size=held?18:12, count=Math.ceil(size/cols);
+const rowHeight=held?2.85:face?1.16:2.30, spacing=face?.98:1.32;
+const width=cols*spacing;
+camera.left=-width/2; camera.right=width/2;
+camera.top=rowHeight/2; camera.bottom=-rowHeight/2;
+camera.updateProjectionMatrix();
+const lookAt=face?1.39:held?1.28:1.035;
+camera.position.set(0,lookAt+1.25,12);
+camera.lookAt(0,lookAt,0);
+const rows=[];
+function playing(o,i) {
+  const p=makeBody({...o,act:actions[i],always:1},13+i);
+  Object.assign(p,{phase:p.r()*9,fx:0,fz:0,ff:-.23,air:0,fixed:true});
+  live([p],+(query.get('t')||13.56),0,1/60,{});
+  return p.root;
+}
+for(const mode of views) for(let j=0;j<count;j++) {
+  const row=new T.Group();
+  for(let k=0;k<cols;k++) {
+    const i=k+j*cols;
+    if(i>=size) break;
+    const o={hat:false,beard:false,glasses:false,...cast[i%12]};
+    if(held) o[props[i]==='guitar'?'pl':'pr']=props[i];
+    const x=(k-(cols-1)/2)*spacing;
+    if(mode==='live') {
+      const root=playing(o,i);
+      root.position.x=x;
+      row.add(root);
+      continue;
+    }
+    if(mode==='before') {
+      const old=previous(o,13+i);
+      old.root.position.x=x;
+      old.aL.rotation.z=-.32;
+      old.aR.rotation.z=.32;
+      row.add(old.root);
+      continue;
+    }
+    const p=makeBody(o,13+i);
+    const b=p.bones;
+    p.root.position.x=x;
+    if(face) p.root.position.y=lookAt-(p.dims.head+p.dims.headH*.5)*p.scale;
+    p.root.rotation.y=mode==='side'?Math.PI/2:mode==='back'?Math.PI:0;
+    p.face.set(query.get('expr')||expressions[i%12]);
+    p.face.blink(Number(query.get('blink'))||0);
+    p.face.look((i%3-1)*.52,.23);
+    for(const s of [-1,1]) {
+      const S=s===1?'R':'L', shoulder=b['shoulder'+S], elbow=b['elbow'+S], hand=b['hand'+S];
+      const hip=b['leg'+S], knee=b['knee'+S], foot=b['foot'+S];
+      shoulder.rotation.z=s*.32;
+      if(mode==='pose') {
+        p.root.rotation.y=i%4<2?-.31:.97;
+        b.head.rotation.z=.09*s;
+        switch(i%4) {
+          case 0: shoulder.rotation.set(-.26,0,s*2.39); elbow.rotation.x=-.25; break;
+          case 1: shoulder.rotation.set(-.36,0,s*.47); elbow.rotation.x=-1.52; break;
+          case 2:
+            b.hips.position.y=p.dims.ankle+(p.dims.hip-p.dims.ankle)*Math.cos(.88);
+            hip.rotation.x=-.88; knee.rotation.x=1.76; foot.rotation.x=-.88;
+            b.chest.rotation.x=.25; shoulder.rotation.x=-1.14; break;
+          case 3:
+            hip.rotation.x=s*.56; knee.rotation.x=s>0?.36:.09; foot.rotation.x=-s*.49;
+            b.hips.position.y=p.dims.hip-.041; shoulder.rotation.x=-s*.82;
+            elbow.rotation.x=-.46; break;
+        }
+      }
+      if(held&&(s>0?o.pr:o.pl)) {
+        shoulder.rotation.set(mode==='low'?-.14:-.55,0,s*(mode==='high'?2.29:.5));
+        elbow.rotation.x=mode==='bent'?-1.28:-.071;
+        hand.quaternion.copy(shoulder.quaternion).multiply(elbow.quaternion).invert();
+      }
+    }
+    row.add(p.root);
+  }
+  rows.push({row,mode,label:j===0});
+}
+// Keep the GPU surface only one row tall, even on a portrait screen.
+const w=Math.min(3072,innerWidth), h=Math.round(w*rowHeight/width);
+renderer.setSize(w,h,false);
+renderer.setClearColor('#252b4a');
+for(const {row,mode,label} of rows) {
+  if(label) {
+    const title=document.createElement('h2');
+    title.textContent=names[mode];
+    document.body.appendChild(title);
+  }
+  group.add(row);
+  renderer.render(scene,camera);
+  const proof=document.createElement('canvas');
+  proof.width=renderer.domElement.width;
+  proof.height=renderer.domElement.height;
+  proof.getContext('2d').drawImage(renderer.domElement,0,0);
+  document.body.appendChild(proof);
+  group.remove(row);
+}
+renderer.dispose();
+window.ready=true;
+</script>
+</body></html>

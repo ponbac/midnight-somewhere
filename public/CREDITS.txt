@@ -1,0 +1,21 @@
+Typefaces from https://github.com/google/fonts (SIL Open Font License 1.1).
+Fraunces by the Fraunces Project Authors (display instance), DM Sans by the
+DM Sans Project Authors, and Noto Sans by the Noto Project Authors and Adobe
+(JP, KR, TC, Arabic, Bengali, Devanagari, Georgian, Malayalam, Myanmar, Thai,
+Greek and Cyrillic). WOFF2 subsets and individual notices in fonts/*-OFL.txt.
+
+Sound effects are edited Freesound previews (mono MP3), CC0 1.0.
+https://creativecommons.org/publicdomain/zero/1.0/
+murmur.mp3    jayfrosting      https://freesound.org/people/jayfrosting/sounds/333395/
+cheer.mp3     HowardV          https://freesound.org/people/HowardV/sounds/264377/
+boom.mp3      zachrau          https://freesound.org/people/zachrau/sounds/232285/
+crackle.mp3   MaoDin204        https://freesound.org/people/MaoDin204/sounds/722297/
+whistle.mp3   Rudmer_Rotteveel https://freesound.org/people/Rudmer_Rotteveel/sounds/336008/
+bell.mp3      ZoshP            https://freesound.org/people/ZoshP/sounds/530914/
+
+Globe surface (earth.webp) — Natural Earth, public domain.
+https://www.naturalearthdata.com/ • 1:50m Shaded Relief, land via world-atlas,
+and 1:10m Populated Places Simple. The night lights illustrate population.
+Civil time mask (midnights.webp) rasterized from time zone boundaries.
+
+Flags from flag-icons, MIT. See flags/LICENSE.txt.

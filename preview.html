@@ -1,0 +1,11 @@
+<!doctype html><meta charset=utf8><title>preview</title><style>body{margin:0;background:#0b1230}canvas{display:block}</style><script type=module>
+import * as THREE from 'three';import {byId} from '/src/places/meta.js';import {diorama} from '/src/diorama.js';import {lights} from '/src/light.js';
+const q=new URLSearchParams(location.search),id=q.get('id'),pack=q.get('pack'),s0=+(q.get('s')??40),view=q.get('view')||'wide';
+const def=(await import(/* @vite-ignore */`/src/places/${pack}.js`)).default[id];
+const r=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});r.setSize(innerWidth,innerHeight);r.shadowMap.enabled=true;r.shadowMap.type=THREE.PCFShadowMap;r.toneMapping=THREE.NeutralToneMapping;r.toneMappingExposure=1.15;document.body.append(r.domElement);
+const sc=new THREE.Scene();sc.background=new THREE.Color('#1b2a5e');lights(sc);const d=diorama(byId[id],def);sc.add(d.root);const c=new THREE.PerspectiveCamera(32,innerWidth/innerHeight,.1,200);
+if(view==='close'){c.position.set(1.5,2.6,12);c.lookAt(0,1.3,0)}else{c.position.set(0,3.8,19);c.lookAt(0,3,0)}
+let t=0;const ms=()=>byId[id].T+(s0+t)*1000;for(let i=0;i<240;i++){d.update(ms(),t,1/60);t+=1/60}
+r.render(sc,c);r.render(sc,c);console.log('INFO',r.info.render.triangles,'triangles',r.info.render.calls,'calls');window.ready=1;
+if(q.get('live'))r.setAnimationLoop(()=>{t+=1/60;d.update(ms(),t,1/60);r.render(sc,c)});
+</script>
